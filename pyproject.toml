@@ -1,0 +1,4 @@
+[tool.pytest.ini_options]
+# The code lives as plain modules in src/; this lets tests import them directly.
+pythonpath = ["src"]
+testpaths = ["tests"]

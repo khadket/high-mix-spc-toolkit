@@ -1,0 +1,9 @@
+issue,run_id,precursor,station_id,dispense_id,record_id,target_mass_g,dispensed_mass_g,recorded_mass_g,diff_g,prev_on_station_g,ts,likely_cause
+value_mismatch,RUN-0178,NiO,DISP-2,526,50526,0.4421,0.4416,4.416,3.9744,3.7409,2026-03-20 10:24:00,decimal point shifted
+value_mismatch,RUN-0209,MgO,DISP-1,617,50617,0.8819,0.8793,0.8973,0.018000000000000016,2.3157,2026-03-25 09:09:00,digits transposed
+value_mismatch,RUN-0221,La2O3,DISP-2,653,50653,0.3398,0.3393,0.3398,0.0005000000000000004,1.4465,2026-03-26 09:09:00,target saved instead of measured value
+value_mismatch,RUN-0311,MgO,DISP-1,912,50912,0.3832,0.3829,3.829,3.4461000000000004,4.2709,2026-04-06 10:39:00,decimal point shifted
+value_mismatch,RUN-0340,NiO,DISP-2,998,50998,0.4421,0.4437,3.7739,3.3301999999999996,3.7739,2026-04-09 08:54:00,previous dose on the station saved again
+value_mismatch,RUN-0370,BaCO3,DISP-1,1093,51093,0.9298,0.9285,1.5032,0.5747000000000001,1.5032,2026-04-13 10:28:00,previous dose on the station saved again
+value_mismatch,RUN-0412,Li2CO3,DISP-1,1222,51222,3.8297,3.8427,3.8297,-0.0129999999999999,0.9305,2026-04-17 08:58:00,target saved instead of measured value
+value_mismatch,RUN-0473,TiO2,DISP-2,1403,51403,1.6967,1.6894,1.8694,0.17999999999999994,0.3371,2026-04-24 09:13:00,digits transposed
