@@ -2,7 +2,7 @@
 
 All data produced from these settings is SIMULATED. Every value below is a
 modeling choice. The comment next to it gives the reason, so the choice can be
-defended or changed. LEARNING.md collects the same choices in one table.
+defended or changed.
 
 None of the noise levels come from a datasheet or a real lab. They are set to
 plausible orders of magnitude. A real lab would replace them with its own

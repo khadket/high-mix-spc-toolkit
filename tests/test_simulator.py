@@ -1,6 +1,6 @@
 """Tests for the simulator. All data is SIMULATED.
 
-These check that the simulator does what LEARNING.md says it does: it is
+These check that the simulator does what src/config.py says it does: it is
 reproducible, the fault-free twin shares the same normal noise, and each
 injected fault changes exactly the records the ground truth says it changes.
 """

@@ -744,7 +744,6 @@
 
   function init() {
     $("#link-repo").href = REPO;
-    $("#link-walk").href = REPO + "/blob/main/walkthrough.md";
     $("#link-map").href = REPO + "/blob/main/failure_mode_map.md";
 
     const sel = $("#day");

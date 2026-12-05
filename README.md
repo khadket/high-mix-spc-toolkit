@@ -75,9 +75,8 @@ blue, naive in gray.*
 normal because the thermocouple itself reads low, and only the product shows the
 fault. [Figure 3](figures/fig3_swap_check.png) shows the swap check.
 
-For the full pipeline step by step, with worked examples and intermediate tables, see
-the [walkthrough](walkthrough.md). For every process step's failure modes, including
-the ones not simulated here, see the [failure-mode map](failure_mode_map.md).
+For every process step's failure modes, including the ones not simulated here, see the
+[failure-mode map](failure_mode_map.md).
 
 ## Approach
 
@@ -136,7 +135,7 @@ that the choice of method matters.
 ## Limitations
 
 - **The data is simulated.** Results are only as realistic as the assumptions, which
-  are written down in `src/config.py` and [LEARNING.md](LEARNING.md).
+  are written down in `src/config.py`.
 - **The noise is idealized.** It is normal and independent. Real labs have correlated
   noise (a humid day), heavier tails, instruments that drift, and missing records, so
   these results are a best case.
@@ -158,7 +157,7 @@ pip install -r requirements-dev.txt
 python src/evaluate.py --rebuild   # builds the database and its fault-free twin, scores every detector
 python src/evaluate_seeds.py       # repeats everything on 20 seeds, tests every possible swap (about 4 min)
 python src/figures.py              # writes figures/
-python src/report.py               # writes walkthrough.md
+python src/report.py               # writes a step-by-step walkthrough report (walkthrough.md)
 python src/export_web.py           # writes docs/data.js for the interactive page
 python -m pytest                   # runs the tests
 ```
@@ -181,7 +180,4 @@ matplotlib 3.11. pytest is only needed for the tests.
 | `docs/`, `src/export_web.py` | the interactive daily check (a static page for GitHub Pages) and its data export |
 | `results/` | result tables (`detection_summary.md` for one seed, `robustness.md` for 20) |
 | `tests/` | tests for the simulator, database, detectors and evaluation |
-| `walkthrough.md` | the pipeline step by step on one data set (generated) |
 | `failure_mode_map.md` | failure modes, effects, detection and controls for each process step |
-| `LEARNING.md` | plain explanations of every method, with interview questions |
-| `summary.md`, `video_outline.md` | a one-page summary and a short video script |
