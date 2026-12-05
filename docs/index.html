@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daily check for a simulated high-mix powder lab (SIMULATED DATA)</title>
+<meta name="description" content="Interactive SPC and data-integrity checks on a simulated high-mix powder synthesis lab. All data is simulated.">
+<style>
+.viz-root {
+  color-scheme: light;
+  --surface-1: #ffffff;
+  --page: #f9f9f9;
+  --text-primary: #191919;
+  --text-secondary: #666666;
+  --grid: #e7e7e7;
+  --axis: #c2c2c2;
+  --border: rgba(11, 11, 11, 0.10);
+  --wash: rgba(11, 11, 11, 0.045);
+  --select: rgba(37, 125, 224, 0.12);
+  --edited: rgba(37, 125, 224, 0.10);
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --critical: #dc3c3d;
+  --warning: #fbb315;
+  --good: #0aac23;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .viz-root {
+    color-scheme: dark;
+    --surface-1: #191919; --page: #0b0b0b; --text-primary: #efefef; --text-secondary: #9c9c9c;
+    --grid: #303030; --axis: #474747; --border: rgba(255, 255, 255, 0.10); --wash: rgba(255, 255, 255, 0.05);
+    --select: rgba(51, 140, 237, 0.20); --edited: rgba(51, 140, 237, 0.18);
+    --series-1: #338ced; --series-2: #e76624;
+  }
+}
+:root[data-theme="dark"] .viz-root {
+  color-scheme: dark;
+  --surface-1: #191919; --page: #0b0b0b; --text-primary: #efefef; --text-secondary: #9c9c9c;
+  --grid: #303030; --axis: #474747; --border: rgba(255, 255, 255, 0.10); --wash: rgba(255, 255, 255, 0.05);
+  --select: rgba(51, 140, 237, 0.20); --edited: rgba(51, 140, 237, 0.18);
+  --series-1: #338ced; --series-2: #e76624;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+.viz-root {
+  min-height: 100vh; background: var(--page); color: var(--text-primary);
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+.wrap { max-width: 1340px; margin: 0 auto; padding: 20px 20px 48px; }
+a { color: inherit; text-decoration-color: var(--axis); text-underline-offset: 2px; }
+a:hover { text-decoration-color: currentColor; }
+h1 { font-size: 26px; line-height: 1.25; margin: 0; font-weight: 650; }
+h2 { font-size: 17px; margin: 0 0 10px; font-weight: 650; }
+h3 { font-size: 14px; margin: 18px 0 6px; font-weight: 650; }
+p { margin: 0 0 10px; }
+.secondary { color: var(--text-secondary); }
+.small { font-size: 13px; }
+
+.banner {
+  background: var(--surface-1); border: 1px solid var(--border); border-left: 4px solid var(--warning);
+  border-radius: 8px; padding: 8px 12px; margin-bottom: 16px; font-size: 14px;
+}
+.titlebar { display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; margin-bottom: 8px; }
+.lede { max-width: 860px; }
+
+button, select, input { font: inherit; color: inherit; }
+button {
+  background: var(--surface-1); border: 1px solid var(--border); border-radius: 6px;
+  padding: 5px 10px; cursor: pointer;
+}
+button:hover { background: var(--wash); }
+button:focus-visible, select:focus-visible, input:focus-visible, [tabindex]:focus-visible {
+  outline: 2px solid var(--series-1); outline-offset: 1px;
+}
+select { background: var(--surface-1); border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; }
+
+.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+.controls { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; margin: 18px 0 10px; }
+.daypicker { display: flex; gap: 6px; align-items: center; }
+.daypicker select { min-width: 220px; }
+fieldset.rules { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; }
+fieldset.rules legend { float: left; margin-right: 10px; color: var(--text-secondary); padding: 0; }
+fieldset.rules label { white-space: nowrap; cursor: pointer; }
+
+.calendar { display: grid; grid-template-columns: 76px repeat(5, minmax(0, 1fr)); gap: 4px; margin-bottom: 6px; }
+.calendar .wk { font-size: 12px; color: var(--text-secondary); align-self: center; line-height: 1.2; }
+.calendar .hd { font-size: 12px; color: var(--text-secondary); text-align: center; }
+.cell {
+  display: flex; justify-content: space-between; align-items: center; gap: 4px;
+  padding: 4px 8px; border-radius: 6px; font-size: 12px; font-variant-numeric: tabular-nums; text-align: left;
+}
+.cell.baseline { background: var(--wash); }
+.cell.selected { outline: 2px solid var(--series-1); outline-offset: -1px; }
+.cell .marks { display: inline-flex; gap: 6px; }
+.mark { display: inline-flex; align-items: center; gap: 2px; color: var(--text-primary); }
+.ico { display: inline-block; width: 9px; height: 9px; flex: none; }
+.ico.act { background: var(--critical); }
+.ico.investigate { background: var(--warning); border-radius: 50%; }
+.ico.ok { background: var(--good); border-radius: 50%; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12px; color: var(--text-secondary); margin: 6px 0 0; }
+.legend span { display: inline-flex; align-items: center; gap: 5px; }
+
+.grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 16px; margin-top: 16px; align-items: start; }
+@media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+.results { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow: auto; }
+@media (max-width: 900px) { .results { position: static; max-height: none; } }
+
+.inject { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 4px 0 6px; }
+.inject .label { color: var(--text-secondary); font-size: 13px; margin-right: 2px; }
+.inject button { font-size: 13px; padding: 4px 8px; }
+
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th { text-align: left; font-weight: 600; color: var(--text-secondary); border-bottom: 1px solid var(--axis); padding: 4px 6px; white-space: nowrap; }
+td { border-bottom: 1px solid var(--grid); padding: 3px 5px; white-space: nowrap; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+td input {
+  width: 82px; text-align: right; font-variant-numeric: tabular-nums; font-size: 13px;
+  border: 1px solid var(--border); border-radius: 4px; padding: 2px 4px; background: var(--surface-1);
+}
+td input.edited { background: var(--edited); border-color: var(--series-1); }
+.zhot { font-weight: 700; }
+.zhot::after { content: ""; display: inline-block; width: 7px; height: 7px; margin-left: 4px; background: var(--critical); vertical-align: 1px; }
+.tablewrap { overflow-x: auto; }
+.tablewrap.tall { max-height: 380px; overflow-y: auto; border-bottom: 1px solid var(--grid); }
+.tablewrap.tall th { position: sticky; top: 0; background: var(--surface-1); z-index: 1; }
+
+.summary { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.problem { border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; }
+.problem.act { border-left: 4px solid var(--critical); }
+.problem.investigate { border-left: 4px solid var(--warning); }
+.chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.03em; }
+.problem h3 { margin: 4px 0 6px; font-size: 15px; }
+.problem ul { margin: 4px 0 8px; padding-left: 18px; }
+.problem li { margin-bottom: 2px; }
+.problem .k { font-weight: 600; }
+.problem button { font-size: 13px; padding: 3px 8px; }
+#truth { margin-top: 10px; border-top: 1px solid var(--grid); padding-top: 10px; }
+#truth .fault { margin-bottom: 8px; }
+
+.chartcard { margin-top: 16px; }
+.chart-head { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; margin-bottom: 8px; }
+.chart-head h2 { margin: 0; }
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+.seg button { border: 0; border-radius: 0; }
+.seg button[aria-pressed="true"] { background: var(--select); font-weight: 600; }
+#chart { position: relative; }
+#chart svg { display: block; width: 100%; overflow: visible; }
+#chart svg:focus { outline: none; }
+#chart svg:focus-visible { outline: 2px solid var(--series-1); }
+.gridline { stroke: var(--grid); stroke-width: 1; }
+.axisline { stroke: var(--axis); stroke-width: 1; }
+.limit { stroke: var(--text-secondary); stroke-width: 1; stroke-dasharray: 4 3; fill: none; }
+.center { stroke: var(--axis); stroke-width: 1; }
+.tick { fill: var(--text-secondary); font-size: 11px; font-variant-numeric: tabular-nums; }
+.axis-title { fill: var(--text-secondary); font-size: 11px; }
+.base-band { fill: var(--wash); }
+.day-band { fill: var(--select); }
+.pt { fill: var(--series-1); }
+.pt.today { stroke: var(--surface-1); stroke-width: 2; }
+.offscale { fill: var(--series-1); }
+.sig { stroke: var(--critical); stroke-width: 2.5; stroke-linecap: round; }
+.stat { stroke: var(--series-1); stroke-width: 2; fill: none; stroke-linejoin: round; stroke-linecap: round; }
+.stat2 { stroke: var(--series-2); stroke-width: 2; fill: none; stroke-linejoin: round; stroke-linecap: round; }
+.cross { stroke: var(--text-secondary); stroke-width: 1; }
+.hover-dot { fill: var(--series-1); stroke: var(--surface-1); stroke-width: 2; }
+.tooltip {
+  position: absolute; pointer-events: none; background: var(--surface-1); border: 1px solid var(--border);
+  border-radius: 6px; padding: 6px 8px; font-size: 12px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  min-width: 170px; z-index: 5;
+}
+.tooltip .v { font-weight: 700; font-size: 13px; font-variant-numeric: tabular-nums; }
+.tooltip .s { color: var(--text-secondary); }
+.keyline { display: inline-block; width: 14px; height: 0; border-top: 2px solid; vertical-align: 3px; margin-right: 4px; }
+.sigkey { display: inline-block; width: 10px; height: 10px; position: relative; }
+.sigkey::before, .sigkey::after { content: ""; position: absolute; left: 4px; top: -1px; width: 2.5px; height: 12px; background: var(--critical); border-radius: 1px; }
+.sigkey::before { transform: rotate(45deg); }
+.sigkey::after { transform: rotate(-45deg); }
+.dotkey { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--series-1); }
+.bandkey { display: inline-block; width: 14px; height: 10px; }
+footer { margin-top: 24px; font-size: 13px; color: var(--text-secondary); max-width: 900px; }
+</style>
+</head>
+<body>
+<div class="viz-root">
+<div class="wrap">
+
+<header>
+  <div class="banner" role="note"><strong>SIMULATED DATA.</strong> Every record on this page comes from a simulator with a fixed random seed. No real lab data is used.</div>
+  <div class="titlebar">
+    <h1>Daily check for a high-mix powder lab</h1>
+    <button id="theme" type="button" aria-pressed="false">Dark mode</button>
+  </div>
+  <p class="lede">This is how I would approach process monitoring in a lab where almost every run is a different recipe. Pick a day, look at its records, change any value or break something on purpose, and see which problems the checks raise and what I would do about each one. Four kinds of fault are hidden in the simulated weeks. The reveal button shows what was really injected on a day.</p>
+  <p class="small secondary">Code and write-up: <a id="link-repo" href="#">repository</a> · <a id="link-walk" href="#">walkthrough</a> · <a id="link-map" href="#">failure-mode map</a></p>
+</header>
+
+<section class="controls" aria-label="Day and chart rules">
+  <div class="daypicker">
+    <button id="prev" type="button" aria-label="Previous day">&lsaquo; Prev</button>
+    <select id="day" aria-label="Day"></select>
+    <button id="next" type="button" aria-label="Next day">Next &rsaquo;</button>
+  </div>
+  <fieldset class="rules">
+    <legend>Chart rules</legend>
+    <label><input type="checkbox" name="rule" value="shewhart" checked> Shewhart</label>
+    <label><input type="checkbox" name="rule" value="western_electric"> Western Electric</label>
+    <label><input type="checkbox" name="rule" value="ewma" checked> EWMA</label>
+    <label><input type="checkbox" name="rule" value="cusum"> CUSUM</label>
+  </fieldset>
+</section>
+
+<section class="card" aria-labelledby="cal-h">
+  <h2 id="cal-h">All 40 working days</h2>
+  <div class="calendar" id="calendar"></div>
+  <div class="legend">
+    <span><i class="ico act"></i> act now (data or label error)</span>
+    <span><i class="ico investigate"></i> investigate (chart signal)</span>
+    <span><i class="bandkey" style="background: var(--wash)"></i> baseline: limits were set from these days</span>
+  </div>
+</section>
+
+<main class="grid">
+  <section class="card records" aria-labelledby="rec-h">
+    <h2 id="rec-h">Records</h2>
+    <p class="small secondary" id="day-note"></p>
+    <div class="inject" aria-label="Break something on purpose">
+      <span class="label">Break something:</span>
+      <button type="button" data-inject="decimal">Shift a decimal point</button>
+      <button type="button" data-inject="target">Save a target, not the reading</button>
+      <button type="button" data-inject="swap">Swap two samples' labels</button>
+      <button type="button" data-inject="overdose">Over-dose DISP-2 by 1%</button>
+      <button type="button" data-inject="hot">Run FURN-1 zone 3 15 &deg;C hot</button>
+      <button type="button" id="reset">Reset this day</button>
+    </div>
+    <h3>Doses <span class="secondary small">(two records of each: the station's own log, and the copy in the lab database)</span></h3>
+    <div class="tablewrap tall"><table id="doses"></table></div>
+    <h3>Samples <span class="secondary small">(expected values come from the recipe and the recorded doses)</span></h3>
+    <div class="tablewrap"><table id="samples"></table></div>
+    <h3>Furnace log <span class="secondary small">(fired the evening of this day)</span></h3>
+    <div class="tablewrap"><table id="furnace"></table></div>
+    <p class="small secondary" style="margin-top:10px">z is how far a value sits from what its recipe predicts, in units of the noise measured during the baseline. A small square marks |z| above 3.</p>
+  </section>
+
+  <section class="card results" aria-labelledby="res-h">
+    <h2 id="res-h">Possible problems</h2>
+    <div id="summary" class="summary" aria-live="polite"></div>
+    <div id="problems"></div>
+    <button id="reveal" type="button">Reveal what was injected on this day</button>
+    <div id="truth" hidden></div>
+  </section>
+</main>
+
+<section class="card chartcard" aria-labelledby="chart-h">
+  <div class="chart-head">
+    <h2 id="chart-h">Chart</h2>
+    <select id="stream" aria-label="Chart to show"></select>
+    <div class="seg" role="group" aria-label="Values to chart">
+      <button type="button" data-view="normalized" aria-pressed="true">Recipe-normalized</button>
+      <button type="button" data-view="naive" aria-pressed="false">Raw values</button>
+    </div>
+    <div class="seg" role="group" aria-label="Lower panel">
+      <button type="button" data-lower="ewma" aria-pressed="true">EWMA</button>
+      <button type="button" data-lower="cusum" aria-pressed="false">CUSUM</button>
+    </div>
+    <button type="button" id="table-toggle" aria-pressed="false">Show as table</button>
+  </div>
+  <p class="small secondary" id="chart-caption"></p>
+  <div id="chart"></div>
+  <div class="legend" id="chart-legend"></div>
+  <div id="chart-table" class="tablewrap" hidden></div>
+</section>
+
+<footer>
+  <p><strong>SIMULATED DATA.</strong> The lab, its recipes, its noise and its faults are all simulated, so these results are a best case. Limits come from the first 10 working days and stay fixed. EWMA and CUSUM are tuned to the same false alarm rate as the Shewhart chart, about one per 370 points. This page runs the same checks as the Python code in the repository, and a test confirms they raise the same signals.</p>
+</footer>
+
+</div>
+</div>
+<script src="data.js"></script>
+<script src="lab.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

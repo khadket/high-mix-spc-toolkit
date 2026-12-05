@@ -12,6 +12,11 @@ added at each milestone.
 - [Part 4. Detection methods](#part-4-detection-methods) (Milestone 2)
 - [Part 5. Results and how to read them](#part-5-results-and-how-to-read-them) (Milestone 2)
 - [Part 6. Interview questions for Milestone 2](#part-6-interview-questions-for-milestone-2)
+- [Part 7. The failure-mode map](#part-7-the-failure-mode-map) (Milestone 3)
+- [Part 8. Interview questions for Milestone 3](#part-8-interview-questions-for-milestone-3)
+
+To see every step run on one data set with real numbers, read
+[walkthrough.md](walkthrough.md) alongside this file.
 
 ---
 
@@ -93,7 +98,7 @@ deviation: 0.08 means about 8% high.
 
 | Fault | Where and when | Size | What it looks like in the data | Why this size |
 |---|---|---|---|---|
-| a. Dispense drift | DISP-2, start of week 4 to start of week 7 (recalibrated) | over-dose grows 0.05% of target per working day, reaching 0.75% | DISP-2 doses creep high; every dose still passes the 2% operator check | stays inside the specification limit, so only a trend chart can see it |
+| a. Dispense drift | DISP-2, start of week 4 to start of week 7 (recalibrated) | over-dose grows 0.05% of target per working day, reaching 0.75% | DISP-2 doses creep high, by too little to push any dose outside the 2% operator check | stays inside the specification limit, so only a trend chart can see it |
 | b. Hot zone | FURN-1 zone 3, start of week 5 to Thursday of week 7 | +15 C | furnace log looks normal; D50 in that zone about 8% high | about 1.4 sigma of D50 noise (0.075 on log scale against a total sd of about 0.055): slow for a Shewhart chart, quick for EWMA or CUSUM |
 | c. Sample swap | 3 firings (weeks 3, 5 and 8) | two labels exchanged | each run's recovered mass and D50 belong to the other run's recipe | always between different recipes, since a same-recipe swap changes nothing |
 | d. Upload error | 8 records, weeks 3 to 8 | 2 each: transposed digits, decimal shift, target saved instead of measured value, previous dose saved again | `uploaded_records` disagrees with `dispense_log` for that dose | from large (decimal shift, 10x) to tiny (target saved, 0.5 mg in one case) |
@@ -265,9 +270,14 @@ equipment. Milestone 2 builds that.
 A specification limit is a requirement for an individual item, for example "each dose
 within 2% of target." A control limit comes from the process's own variation, usually
 3 sigma from the mean, and tells you whether the process has *changed*. A process can be
-inside spec but out of control, like the dispense drift here, which never breaks the 2%
-tolerance. It can also be in control but out of spec, when it is stable but too
-variable for the requirement.
+inside spec but out of control, like the dispense drift here, which on its own never breaks
+the 2% tolerance. It can also be in control but out of spec, when it is stable but too
+variable for the requirement. This simulation has a case of that: the smallest doses
+(0.12 g) are in control, yet about a quarter of them fail the 2% tolerance on ordinary
+noise (14 of 45 on the headline seed). Their capability index, Cpk = distance from the
+mean to the nearer tolerance limit / (3 sigma), is 0.38. The usual target is 1.33,
+which a 2% tolerance reaches only for doses above about 0.54 g. The fix is a tolerance
+suited to small doses, or batches that avoid them, not a control chart.
 
 **Q5. How can a furnace zone run hot while its log says it's at setpoint?**
 The controller controls the thermocouple reading, not the actual temperature. If the
@@ -769,3 +779,157 @@ covers that gap. The other two thirds are a deliberate trade-off. The check only
 flags a pair if swapping it back looks normal, judged at the 99th percentile, so about
 1% of real swaps between clearly different recipes slip through. That threshold can
 be loosened if missing a swap costs more than an occasional false flag.
+
+---
+
+## Part 7. The failure-mode map
+
+### 7.1 What it is
+
+A failure-mode map goes through the process one step at a time and asks four
+questions about each step:
+
+1. **Failure mode:** what can go wrong here?
+2. **Effect:** what does it do to the sample, the data or the next step?
+3. **Detection:** how would anyone find out, and how soon?
+4. **Control:** what prevents it, or contains it once it happens?
+
+The map is [failure_mode_map.md](failure_mode_map.md). It has a status column for each
+row: **tested** (the fault is simulated and the detection scored), **built** (the
+detection exists but that fault is not simulated) or **proposed** (how I would detect
+it, not built). The status column keeps the map honest about what this project
+actually shows.
+
+### 7.2 Why it is not an FMEA
+
+An FMEA (failure mode and effects analysis) uses the same four questions, then
+scores each failure mode from 1 to 10 for severity, occurrence and detection. The
+classic version multiplies them into a risk priority number (RPN) to rank what to fix
+first. Newer guidance (the 2019 AIAG and VDA handbook) replaces the RPN with an action
+priority table, because very different risks can multiply to the same number.
+
+Those scores need things this project doesn't have: how often each failure really
+happens, and what each one costs the lab. Scores invented for a simulated lab would
+look precise and mean nothing, and calling the result an FMEA would overclaim. So the
+map stops at the four questions, and the scoring is left for a real team with real
+history.
+
+### 7.3 How it was built
+
+- **Steps:** the six process steps from the simulator, plus data upload, sample
+  tracking and characterization, because those are where records go wrong.
+- **Failure modes:** the four injected faults, then the failure modes the simulator's
+  noise model already implies (balance noise, powder lost on jar walls, crucible
+  position in a zone), then common generic ones: a wrong powder in a station, moisture
+  pick-up, clock mismatch, analyzer drift.
+- **Detection:** for each one, the check in this project that would see it, or the data
+  a check would need. Several "proposed" rows need only a regrouping of residuals that
+  already exist, for example by mixer instead of by furnace zone.
+- **Control:** prevention first (make the failure impossible or unlikely), detection
+  second.
+
+### 7.4 Prevention and detection
+
+A **prevention control** stops the failure happening or makes it impossible: a barcode
+scan when loading a powder, an interlock, an automatic upload with no typing. A
+**detection control** finds the failure after it happened: a chart, the
+reconciliation, the swap check.
+
+Prevention is usually cheaper per failure, because nothing is made wrong. Detection
+is still needed, because it also catches causes nobody listed. The map's last section
+draws the main lesson: the failures statistics handles worst are the ones where the
+data still looks right (a swap between similar recipes, a wrong powder, a
+thermocouple that reads wrong), and each of those has a cheap physical control.
+
+### 7.5 How I would run it in a real lab
+
+1. Walk each step with the people who run it. Ask what has gone wrong before and how
+   they found out.
+2. Read the records that already exist: maintenance logs, deviations, reruns.
+3. For each step, list what is recorded, by which instrument, and how it reaches the
+   database. Many failure modes live in that path.
+4. Fill in effect, detection and control for each failure mode, then rank them with the
+   team. Silent failures that affect many runs come first.
+5. Revisit the map when the process changes or a new failure happens.
+
+---
+
+## Part 8. Interview questions for Milestone 3
+
+**Q1. What is a failure-mode map, and why didn't you call it an FMEA?**
+It goes step by step through the process and lists, for each step, what can fail, what
+that does, how it is detected and how it is controlled. An FMEA adds severity,
+occurrence and detection scores. I didn't have real failure history to score from, and
+scores invented for a simulation would look precise and mean nothing.
+
+**Q2. Without scores, how would you decide what to fix first?**
+Three questions. Is the failure silent, meaning the data still looks right? How many
+runs does it touch before anyone notices? Does anything detect it today? A silent
+failure that touches every run on a station, like a wrong powder in a station
+position, comes before a loud one that ruins one sample, like a spilled dose.
+
+**Q3. What is the difference between a prevention control and a detection control?**
+Prevention stops the failure: a barcode scan, an interlock, an upload with no manual
+typing. Detection finds it afterwards: a control chart, a reconciliation. I'd use
+prevention where it is cheap and keep detection as the backstop, because detection
+also catches causes nobody thought of.
+
+**Q4. You say charts are the second line. Why?**
+A chart only signals after affected samples exist, and for small shifts it takes days.
+Here EWMA needed a median of 3 working days for the drift, which is about 50 doses
+on that station. A physical control like label scanning stops a swap before any data is
+wrong. Charts matter most for slow causes nobody anticipated.
+
+**Q5. What does the hot zone fault teach about equipment logs?**
+That a log is only as good as its sensor. The thermocouple read low, so the furnace log
+looked perfect while the zone ran 15 °C hot. The product measurement was the
+independent check that caught it. In a real lab I'd want a periodic check of each
+thermocouple against a calibrated reference, and I'd treat product data as a check on
+equipment data.
+
+**Q6. Which failure modes in your map are not simulated, and which would you add first?**
+Most of the mixing, pressing and characterization rows are proposed, not built. I'd add
+a wrong powder in a station position first: it is silent, it affects every run that
+uses that position, and a container barcode scan prevents it. Next, analyzer drift,
+which a daily reference material measurement catches.
+
+**Q7. Walk me through the project in two minutes.**
+A high-mix lab changes recipe almost every run, so standard control charts fail: their
+limits are too wide to see real faults and they still alarm on normal recipe
+differences. I simulated a lab with four injected faults and a ground-truth log. Then I
+charted each measurement's deviation from its own recipe's prediction, per piece of
+equipment. That caught the drift and the hot zone on all 20 seeds, where raw charts
+caught them on at most 11. For data integrity, a SQL reconciliation of each station's
+log against the database caught all 160 upload errors; charts caught about half. A
+swap check caught 98% of possible swaps, and the misses point to a physical control.
+All of it is simulated, so it shows how I would approach the problem, not results from
+a real lab.
+
+**Q8. What would you do in your first month in a lab like this?**
+Learn the process from the people who run it and build the failure-mode map with them.
+Trace how each record gets from instrument to database. Set up the reconciliation
+first, because it is cheap and has no false alarms. Then agree on a baseline period and
+put recipe-normalized EWMA or CUSUM charts on the few streams that matter most, with a
+written plan for what to do when one alarms.
+
+**Q9. What is the walkthrough, and why not a notebook?**
+It is a report generated by a plain Python script (`src/report.py`). It runs the
+pipeline on one data set and prints the intermediate tables a notebook would show,
+with worked examples. Because it is regenerated from the code, its numbers can't go
+stale, and a test checks that its tables are well formed.
+
+**Q10. Your web page reimplements the checks in JavaScript. How do you know it matches?**
+A test exports a simulated data set, runs the page's detection code in a headless
+browser, and compares the result with the Python pipeline on the same data: every chart
+signal for both approaches and all four rules, every reconciliation flag with its likely
+cause, and every swap flag. They must match exactly. The page also reuses the limits and
+noise model computed in Python rather than estimating its own, so there is one source of
+truth for the statistics.
+
+**Q11. On the page, one swap shows up as a single problem, not five. Why?**
+A swap makes both samples miss their recipe on recovered mass and particle size, so up to
+four chart signals fire. Listing them separately sends someone to check four things. The
+page folds chart signals into the swap or upload error that explains them, so the list
+points at the root cause. The same logic stops one extreme point from being reported as
+a trend: if EWMA fires only because of a point already beyond 3 sigma, it is treated as a
+single-point problem, with "the start of a lasting shift" as one possible cause.

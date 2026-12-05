@@ -150,8 +150,10 @@ class SimConfig:
     # (a) Dispense drift: DISP-2 over-doses by a growing fraction of target,
     # for example as powder builds up at the dosing head outlet. 0.05% of
     # target per working day for 15 days reaches 0.75% before recalibration.
-    # That stays inside the 2% operator tolerance the whole time, so no single
-    # dose fails its check. Only a chart of the trend can see it.
+    # That is too small to push any dose outside the 2% operator tolerance, so
+    # the tolerance check cannot see it. (The smallest doses, 0.1 to 0.2 g,
+    # sometimes fail that check on noise alone, fault or not.) Only a chart of
+    # the trend can see the drift.
     drift_station: str = "DISP-2"
     drift_start_day: int = 15  # Monday of week 4
     drift_end_day: int = 30  # recalibrated Monday of week 7

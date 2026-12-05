@@ -6,6 +6,11 @@
 This is how I would approach process monitoring in a high-mix powder synthesis lab.
 It is not a report of hands-on powder work.
 
+**Try it in a browser:** the [daily check](https://khadket.github.io/high-mix-spc-toolkit/)
+lets you pick any simulated day, edit its records or break something on purpose, and see
+which problems the checks raise and what I would do about each. A reveal button shows what
+was really injected. (Locally: open `docs/index.html`.)
+
 ## The problem
 
 In a high-mix lab almost every run is a different recipe, so measurements vary a lot
@@ -70,6 +75,10 @@ blue, naive in gray.*
 normal because the thermocouple itself reads low, and only the product shows the
 fault. [Figure 3](figures/fig3_swap_check.png) shows the swap check.
 
+For the full pipeline step by step, with worked examples and intermediate tables, see
+the [walkthrough](walkthrough.md). For every process step's failure modes, including
+the ones not simulated here, see the [failure-mode map](failure_mode_map.md).
+
 ## Approach
 
 ### The simulated lab
@@ -85,7 +94,7 @@ fault. [Figure 3](figures/fig3_swap_check.png) shows the swap check.
 
 | Fault | What happens | Why it is hard |
 |---|---|---|
-| Dispense drift | DISP-2 over-doses by a growing amount, reaching 0.75% of target | every dose still passes its 2% tolerance check |
+| Dispense drift | DISP-2 over-doses by a growing amount, reaching 0.75% of target | too small to push any dose outside its 2% tolerance |
 | Hot furnace zone | FURN-1 zone 3 runs 15 °C hot because its thermocouple reads low | the furnace log looks perfect |
 | Sample swaps | two crucibles from one firing get each other's labels (3 times) | every record looks valid |
 | Upload errors | the station dispensed correctly but the database got a wrong value (8 times, 4 kinds) | some errors are under 1 mg |
@@ -149,6 +158,8 @@ pip install -r requirements-dev.txt
 python src/evaluate.py --rebuild   # builds the database and its fault-free twin, scores every detector
 python src/evaluate_seeds.py       # repeats everything on 20 seeds, tests every possible swap (about 4 min)
 python src/figures.py              # writes figures/
+python src/report.py               # writes walkthrough.md
+python src/export_web.py           # writes docs/data.js for the interactive page
 python -m pytest                   # runs the tests
 ```
 
@@ -166,7 +177,11 @@ matplotlib 3.11. pytest is only needed for the tests.
 | `src/reconcile.py`, `sql/checks/` | the reconciliation and other SQL checks |
 | `src/swaps.py` | the sample swap check |
 | `src/evaluate.py`, `src/evaluate_seeds.py` | scoring against the ground truth, on one seed and on 20 |
-| `src/figures.py` | the figures |
+| `src/figures.py`, `src/report.py` | the figures and the walkthrough report |
+| `docs/`, `src/export_web.py` | the interactive daily check (a static page for GitHub Pages) and its data export |
 | `results/` | result tables (`detection_summary.md` for one seed, `robustness.md` for 20) |
 | `tests/` | tests for the simulator, database, detectors and evaluation |
+| `walkthrough.md` | the pipeline step by step on one data set (generated) |
+| `failure_mode_map.md` | failure modes, effects, detection and controls for each process step |
 | `LEARNING.md` | plain explanations of every method, with interview questions |
+| `summary.md`, `video_outline.md` | a one-page summary and a short video script |
